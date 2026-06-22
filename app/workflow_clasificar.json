@@ -1,0 +1,51 @@
+{
+  "name": "Clasificar mensaje entrante (demo capacitación)",
+  "active": false,
+  "settings": {},
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "clasificar",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "node-webhook",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [400, 300],
+      "webhookId": "demo-clasificar"
+    },
+    {
+      "parameters": {
+        "language": "javaScript",
+        "jsCode": "// Clasifica el texto entrante por palabras clave.\n// En producción, este nodo llamaría a Azure OpenAI (ver Ejercicio 09) para\n// clasificar/extraer con IA. Lo dejamos por reglas para que el flujo corra sin credenciales.\nconst entrada = $input.first().json;\nconst texto = (entrada.body?.texto || entrada.texto || '').toString().toLowerCase();\nlet categoria = 'otro';\nif (texto.includes('factura') || texto.includes('pago') || texto.includes('cobro')) {\n  categoria = 'factura';\n} else if (texto.includes('error') || texto.includes('falla') || texto.includes('ayuda')) {\n  categoria = 'soporte';\n}\nreturn [{ json: { categoria, texto } }];"
+      },
+      "id": "node-clasificar",
+      "name": "Clasificar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [640, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}"
+      },
+      "id": "node-responder",
+      "name": "Responder",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [880, 300]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [[{ "node": "Clasificar", "type": "main", "index": 0 }]]
+    },
+    "Clasificar": {
+      "main": [[{ "node": "Responder", "type": "main", "index": 0 }]]
+    }
+  }
+}
